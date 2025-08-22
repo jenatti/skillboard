@@ -1,0 +1,35 @@
+# Remove the "version:" line entirely
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: saas_foundry
+    ports: ["5432:5432"]
+    volumes: ["pg:/var/lib/postgresql/data"]
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  mailhog:
+    image: mailhog/mailhog
+    # (Optional) pin to amd64 to remove warning; emulation is fine on Mac:
+    platform: linux/amd64
+    ports:
+      - "1026:1025"
+      - "8026:8025"  # CHANGED from 8025 to avoid conflict
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio:/data"]
+
+volumes:
+  pg:
+  minio:
