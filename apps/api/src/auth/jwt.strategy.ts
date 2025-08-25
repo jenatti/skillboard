@@ -7,7 +7,15 @@ import { env } from '@sf/config';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        (req) => {
+          try {
+            const cookie = req?.cookies?.access_token as string | undefined;
+            return cookie || null;
+          } catch { return null }
+        },
+      ]),
       ignoreExpiration: false,
       secretOrKey: env.JWT_ACCESS_SECRET,
     });

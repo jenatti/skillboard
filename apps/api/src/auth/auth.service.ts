@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
@@ -18,6 +19,7 @@ export class AuthService {
     private readonly jwt: JwtAuthProvider,
     private readonly oneTime: OneTimeTokenProvider,
     private readonly email: EmailService,
+    private readonly jwtService: JwtService,
   ) {}
 
   async register(body: RegisterDto) {
@@ -27,6 +29,10 @@ export class AuthService {
     }
     const passwordHash = body.password ? await this.passwordService.hashPassword(body.password) : null;
     const user = await this.prisma.user.create({ data: { email: body.email, passwordHash } });
+    if (body.orgName) {
+      const org = await this.prisma.organization.create({ data: { name: body.orgName } })
+      await this.prisma.membership.create({ data: { userId: user.id, orgId: org.id, role: 'OWNER' } })
+    }
     // TODO(saas-foundry): send welcome email
     if (env.REQUIRE_EMAIL_VERIFICATION) {
       const token = this.oneTime.sign(user.id, 'verify');
@@ -67,8 +73,33 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, memberships: { select: { orgId: true, role: true } } } });
     return user;
+  }
+
+  async resolveUserIdFromRequest(req: any, res?: any): Promise<string | null> {
+    const auth = req.headers?.authorization as string | undefined
+    if (auth?.startsWith('Bearer ')) {
+      const token = auth.slice(7)
+      try {
+        const decoded = this.jwtService.verify(token, { secret: env.JWT_ACCESS_SECRET }) as any
+        return decoded?.sub || null
+      } catch {}
+    }
+    let refresh = req.cookies?.refresh_token as string | undefined
+    if (!refresh && typeof req.headers?.cookie === 'string') {
+      const m = req.headers.cookie.split(';').map(s => s.trim()).find(s => s.startsWith('refresh_token='))
+      if (m) refresh = m.substring('refresh_token='.length)
+    }
+    if (refresh) {
+      try {
+        const existing = await this.prisma.refreshToken.findUnique({ where: { token: refresh } })
+        if (existing && existing.expiresAt.getTime() > Date.now()) {
+          return existing.userId
+        }
+      } catch {}
+    }
+    return null
   }
 
   // Password reset

@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "auth:smoke": "bash ./scripts/auth-smoke.sh",
+    "smoke:invites": "bash ./scripts/smoke-invites.sh",
     "db:migrate": "npx prisma migrate dev",
     "db:push": "npx prisma db push",
     "db:seed": "npx tsx prisma/seed.ts"

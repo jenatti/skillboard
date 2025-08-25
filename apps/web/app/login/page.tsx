@@ -1,10 +1,11 @@
 'use client'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '../../context/AuthContext'
 
 export default function LoginPage() {
   const router = useRouter()
+  const search = useSearchParams()
   const { setAccessToken, setUser } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -26,7 +27,8 @@ export default function LoginPage() {
       if (me.ok) setUser(await me.json())
       // ignore accessToken; we rely on cookies; keep in-memory if returned
       try { const j = await res.clone().json(); if (j.accessToken) setAccessToken(j.accessToken) } catch {}
-      router.replace('/dashboard')
+      const next = search.get('next')
+      router.replace(next || '/dashboard')
     } catch (err: any) {
       setError(err.message || 'Login error')
     }

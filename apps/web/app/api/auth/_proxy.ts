@@ -10,9 +10,14 @@ async function buildHeaders(req: NextRequest): Promise<Headers> {
   if (ct) h.set('content-type', ct)
   const auth = incoming.get('authorization')
   if (auth) h.set('authorization', auth)
-  const cookieStore = await cookies()
-  const cookieHeader = cookieStore.getAll().map(c => `${c.name}=${c.value}`).join('; ')
-  if (cookieHeader) h.set('cookie', cookieHeader)
+  const incomingCookie = incoming.get('cookie')
+  if (incomingCookie) {
+    h.set('cookie', incomingCookie)
+  } else {
+    const cookieStore = await cookies()
+    const cookieHeader = cookieStore.getAll().map(c => `${c.name}=${c.value}`).join('; ')
+    if (cookieHeader) h.set('cookie', cookieHeader)
+  }
   return h
 }
 

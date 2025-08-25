@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { SessionGuard } from './guards/session.guard';
 import type { Response, Request } from 'express';
 import { RequestResetDto } from './dtos/request-reset.dto';
 import { ResetDto } from './dtos/reset.dto';
@@ -12,8 +13,17 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
-  async register(@Body() body: RegisterDto) {
-    return this.authService.register(body);
+  async register(@Body() body: RegisterDto, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.register(body);
+    if ((result as any).setCookie && (result as any).refreshToken) {
+      res.cookie('refresh_token', (result as any).refreshToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: false,
+        path: '/',
+      });
+    }
+    return { accessToken: (result as any).accessToken };
   }
 
   @Post('login')
@@ -61,7 +71,7 @@ export class AuthController {
     return { success: true };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(SessionGuard)
   @Get('me')
   async me(@Req() req: any) {
     return this.authService.me(req.user.userId);

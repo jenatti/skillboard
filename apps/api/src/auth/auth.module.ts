@@ -19,7 +19,7 @@ import { OneTimeTokenProvider } from './providers/one-time-token.provider';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, RefreshStrategy, PasswordService, JwtAuthProvider, EmailService, OneTimeTokenProvider],
-  exports: [AuthService],
+  exports: [AuthService, EmailService],
 })
 export class AuthModule {}
 

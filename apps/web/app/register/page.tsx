@@ -1,10 +1,11 @@
 'use client'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '../../context/AuthContext'
 
 export default function RegisterPage() {
   const router = useRouter()
+  const search = useSearchParams()
   const { setAccessToken, setUser } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -31,7 +32,8 @@ export default function RegisterPage() {
       const me = await fetch('/api/auth/me', { credentials: 'include' })
       if (me.ok) setUser(await me.json())
       if (j?.accessToken) setAccessToken(j.accessToken)
-      router.replace('/dashboard')
+      const next = search.get('next')
+      router.replace(next || '/dashboard')
     } catch (err: any) {
       setError(err.message || 'Register error')
     }

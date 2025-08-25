@@ -10,8 +10,8 @@ const schema = z.object({
   DATABASE_URL: z.string(),
   REDIS_URL: z.string().default("redis://localhost:6379"),
 
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().optional(),
+  SMTP_HOST: z.string().default("localhost"),
+  SMTP_PORT: z.coerce.number().default(1026),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
 
@@ -36,6 +36,8 @@ const schema = z.object({
   VERIFY_TOKEN_SECRET: z.string().default("dev_verify_secret"),
   RESET_TOKEN_TTL_SEC: z.coerce.number().default(900),
   VERIFY_TOKEN_TTL_SEC: z.coerce.number().default(86400),
+  INVITE_TOKEN_SECRET: z.string().default("dev_invite_secret"),
+  INVITE_TOKEN_TTL_SEC: z.coerce.number().default(604800),
   REQUIRE_EMAIL_VERIFICATION: z
     .enum(["true", "false"]).default("false")
     .transform((v) => v === "true"),

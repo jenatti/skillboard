@@ -66,7 +66,10 @@ model Invite {
   token     String        @unique
   role      Role          @default(MEMBER)
   createdAt DateTime      @default(now())
+  usedAt    DateTime?
   org       Organization  @relation(fields: [orgId], references: [id])
+
+  @@index([orgId, email])
 }
 
 model AuditLog {
