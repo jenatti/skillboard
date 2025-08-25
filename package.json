@@ -16,7 +16,10 @@
     "smoke:invites": "bash ./scripts/smoke-invites.sh",
     "db:migrate": "npx prisma migrate dev",
     "db:push": "npx prisma db push",
-    "db:seed": "npx tsx prisma/seed.ts"
+    "db:seed": "npx tsx prisma/seed.ts",
+    "db:studio": "npx prisma studio",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down -v"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.10",
