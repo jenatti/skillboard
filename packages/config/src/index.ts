@@ -36,7 +36,9 @@ const schema = z.object({
   VERIFY_TOKEN_SECRET: z.string().default("dev_verify_secret"),
   RESET_TOKEN_TTL_SEC: z.coerce.number().default(900),
   VERIFY_TOKEN_TTL_SEC: z.coerce.number().default(86400),
-  REQUIRE_EMAIL_VERIFICATION: z.coerce.boolean().default(false),
+  REQUIRE_EMAIL_VERIFICATION: z
+    .enum(["true", "false"]).default("false")
+    .transform((v) => v === "true"),
 
   COGNITO_USER_POOL_ID: z.string().optional(),
   COGNITO_CLIENT_ID: z.string().optional(),
