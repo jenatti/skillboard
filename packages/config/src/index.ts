@@ -31,6 +31,13 @@ const schema = z.object({
   JWT_ACCESS_TTL_SEC: z.coerce.number().default(900),
   JWT_REFRESH_TTL_SEC: z.coerce.number().default(2592000),
 
+  APP_ORIGIN: z.string().default("http://localhost:3000"),
+  RESET_TOKEN_SECRET: z.string().default("dev_reset_secret"),
+  VERIFY_TOKEN_SECRET: z.string().default("dev_verify_secret"),
+  RESET_TOKEN_TTL_SEC: z.coerce.number().default(900),
+  VERIFY_TOKEN_TTL_SEC: z.coerce.number().default(86400),
+  REQUIRE_EMAIL_VERIFICATION: z.coerce.boolean().default(false),
+
   COGNITO_USER_POOL_ID: z.string().optional(),
   COGNITO_CLIENT_ID: z.string().optional(),
   COGNITO_REGION: z.string().optional()

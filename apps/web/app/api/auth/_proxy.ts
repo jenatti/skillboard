@@ -3,14 +3,14 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
-function buildHeaders(req: NextRequest): Headers {
+async function buildHeaders(req: NextRequest): Promise<Headers> {
   const h = new Headers()
   const incoming = req.headers
   const ct = incoming.get('content-type')
   if (ct) h.set('content-type', ct)
   const auth = incoming.get('authorization')
   if (auth) h.set('authorization', auth)
-  const cookieStore = cookies()
+  const cookieStore = await cookies()
   const cookieHeader = cookieStore.getAll().map(c => `${c.name}=${c.value}`).join('; ')
   if (cookieHeader) h.set('cookie', cookieHeader)
   return h
@@ -38,7 +38,7 @@ export async function proxyAuth(path: string, req: NextRequest, methodOverride?:
 
   const upstream = await fetch(API_BASE + path, {
     method,
-    headers: buildHeaders(req),
+    headers: await buildHeaders(req),
     body,
     // important: allow cookies to pass through
     credentials: 'include' as RequestCredentials,
@@ -48,8 +48,13 @@ export async function proxyAuth(path: string, req: NextRequest, methodOverride?:
   const resCT = upstream.headers.get('content-type')
   const next = new NextResponse(data, { status: upstream.status })
   if (resCT) next.headers.set('content-type', resCT)
-  const sc = upstream.headers.get('set-cookie')
-  if (sc) next.headers.append('set-cookie', sc)
+  const setCookies = (upstream.headers as any).getSetCookie?.()
+  if (Array.isArray(setCookies)) {
+    for (const sc of setCookies) next.headers.append('set-cookie', sc)
+  } else {
+    const sc = upstream.headers.get('set-cookie')
+    if (sc) next.headers.append('set-cookie', sc)
+  }
   return next
 }
 

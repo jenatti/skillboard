@@ -8,6 +8,8 @@ import { RefreshStrategy } from './refresh.strategy';
 import { PasswordService } from './crypto/password.service';
 import { JwtAuthProvider } from './providers/jwt-auth.provider';
 import { PrismaModule } from '../prisma/prisma.module';
+import { EmailService } from './email/email.service';
+import { OneTimeTokenProvider } from './providers/one-time-token.provider';
 
 @Module({
   imports: [
@@ -16,7 +18,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     JwtModule.register({})
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RefreshStrategy, PasswordService, JwtAuthProvider],
+  providers: [AuthService, JwtStrategy, RefreshStrategy, PasswordService, JwtAuthProvider, EmailService, OneTimeTokenProvider],
   exports: [AuthService],
 })
 export class AuthModule {}

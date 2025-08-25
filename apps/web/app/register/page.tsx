@@ -22,9 +22,15 @@ export default function RegisterPage() {
         body: JSON.stringify({ email, password, orgName: orgName || undefined })
       })
       if (!res.ok) throw new Error('Register failed')
+      const j = await res.clone().json().catch(() => ({}))
+      if (j?.verifyEmailSent) {
+        // stay on page and show message
+        setError('Check your email to verify your account, then sign in.')
+        return
+      }
       const me = await fetch('/api/auth/me', { credentials: 'include' })
       if (me.ok) setUser(await me.json())
-      try { const j = await res.clone().json(); if (j.accessToken) setAccessToken(j.accessToken) } catch {}
+      if (j?.accessToken) setAccessToken(j.accessToken)
       router.replace('/dashboard')
     } catch (err: any) {
       setError(err.message || 'Register error')
