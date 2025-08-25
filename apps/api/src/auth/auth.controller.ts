@@ -4,6 +4,8 @@ import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { Response, Request } from 'express';
+import { RequestResetDto } from './dtos/request-reset.dto';
+import { ResetDto } from './dtos/reset.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -63,6 +65,24 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: any) {
     return this.authService.me(req.user.userId);
+  }
+
+  @Post('request-reset')
+  @HttpCode(200)
+  async requestReset(@Body() body: RequestResetDto) {
+    return this.authService.requestReset(body);
+  }
+
+  @Post('reset')
+  @HttpCode(200)
+  async reset(@Body() body: ResetDto) {
+    return this.authService.resetPassword(body);
+  }
+
+  @Get('verify')
+  async verify(@Req() req: Request) {
+    const token = (req.query as any).token as string;
+    return this.authService.verifyEmail(token);
   }
 }
 
