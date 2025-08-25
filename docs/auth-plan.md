@@ -1,0 +1,12 @@
+## SaaS Foundry Auth Plan
+- scaffold an auth module in apps/api/src/auth with:
+    - files: auth.module.ts, auth.controller.ts, auth.service.ts, jwt.strategy.ts, refresh.strategy.ts, guards/jwt-auth.guard.ts, guards/roles.guard.ts, dtos/register.dto.ts, dtos/login.dto.ts, dtos/request-reset.dto.ts, dtos/reset.dto.ts, email/email.service.ts, crypto/password.service.ts, providers/auth.provider.ts, providers/jwt-auth.provider.ts
+    - capabilities: register, login, refresh, logout, me, request-reset, reset (email-optional), verify (optional toggle)
+    - persistence: use existing Prisma models User, RefreshToken, Membership
+    - tokens: access (JWT, 15m) + rotating refresh (DB), HttpOnly cookies support (and JSON fallback)
+    - password hashing: argon2id
+    - rate limiting (scaffold): throttler ready but disabled by default
+    - wiring: export AuthModule, import into AppModule, add guards, ensure /auth/* routes
+    - env via @sf/config: JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_ACCESS_TTL_SEC, JWT_REFRESH_TTL_SEC, SMTP_*
+    - email service: nodemailer smtp (host/port from env), methods sendWelcome, sendReset, sendInvite (no-op templates OK)
+    - add minimal jest tests for service token issue/verify and refresh rotation

@@ -1,0 +1,28 @@
+# SaaS Foundry Cursor Rules
+
+## Project layout
+- Monorepo managed with Turborepo + npm workspaces
+- apps/web = Next.js (frontend)
+- apps/api = NestJS (backend)
+- packages/* = shared modules (config, auth, email, etc.)
+- infra/ = docker compose services (db, redis, mailhog, minio)
+
+## Tech stack
+- Language: TypeScript, Node.js 20
+- ORM: Prisma
+- Config validation: Zod
+- Styling: TailwindCSS
+- Auth: JWT + refresh tokens (argon2 password hashing)
+- Email: Nodemailer SMTP (MailHog now, SES later)
+- Storage: MinIO (local), S3 (prod)
+- Cache/Queue: Redis (local), SQS (prod)
+
+## Rules
+- Always read secrets/env vars via @sf/config (validated with Zod)
+- API must listen on port 3001
+- Multi-tenant: every feature must scope by orgId
+- Roles: OWNER, ADMIN, MEMBER
+- Never hardcode secrets, URLs, or ports
+- Add TODOs in code as `// TODO(saas-foundry): ...`
+- Use Jest for tests in api, Playwright for e2e in web
+- Use ESLint + Prettier defaults
