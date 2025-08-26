@@ -5,9 +5,10 @@ import { HealthController } from './health.controller';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { OrgsModule } from './orgs/orgs.module';
+import { PlatformModule } from './platform/platform.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, OrgsModule],
+  imports: [PrismaModule, AuthModule, OrgsModule, PlatformModule],
   controllers: [AppController, HealthController],
   providers: [AppService],
 })

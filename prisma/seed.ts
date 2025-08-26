@@ -117,6 +117,28 @@ async function main() {
     });
   }
 
+  // 6) Create superuser if env vars are set
+  const superuserEmail = process.env.SEED_SUPERUSER_EMAIL;
+  const superuserPassword = process.env.SEED_SUPERUSER_PASSWORD;
+  
+  if (superuserEmail) {
+    const superuserHash = await argon2.hash(superuserPassword || 'P@ssw0rd!');
+    await prisma.user.upsert({
+      where: { email: superuserEmail },
+      create: { 
+        email: superuserEmail, 
+        passwordHash: superuserHash, 
+        emailVerified: true, 
+        platformRole: 'SUPERUSER' 
+      },
+      update: { 
+        platformRole: 'SUPERUSER', 
+        passwordHash: superuserHash 
+      },
+    });
+    console.log(`👑 Superuser created/updated: ${superuserEmail}`);
+  }
+
   console.log('✅ Seed complete.');
 }
 

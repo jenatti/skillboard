@@ -2,7 +2,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../lib/api'
 
-type User = { userId?: string; email?: string }
+type User = { 
+  id?: string; 
+  email?: string; 
+  platformRole?: string | null;
+  memberships?: Array<{ orgId: string; role: string }>;
+}
 
 type AuthCtx = {
   user: User | null

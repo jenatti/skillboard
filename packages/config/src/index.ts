@@ -10,6 +10,10 @@ const schema = z.object({
   DATABASE_URL: z.string(),
   REDIS_URL: z.string().default("redis://localhost:6379"),
 
+  ALLOW_SELF_SERVE_ORG: z.string().default('true'),
+  SEED_SUPERUSER_EMAIL: z.string().optional(),
+  SEED_SUPERUSER_PASSWORD: z.string().optional(),
+
   SMTP_HOST: z.string().default("localhost"),
   SMTP_PORT: z.coerce.number().default(1026),
   SMTP_USER: z.string().optional(),
@@ -48,3 +52,7 @@ const schema = z.object({
 });
 
 export const env = schema.parse(process.env);
+
+// Helper functions
+export const isSelfServeOrgAllowed = env.ALLOW_SELF_SERVE_ORG === 'true';
+export const isSuperuser = (u?: { platformRole?: string | null }) => u?.platformRole === 'SUPERUSER';

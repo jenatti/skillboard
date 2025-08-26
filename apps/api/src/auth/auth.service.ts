@@ -9,7 +9,7 @@ import { OneTimeTokenProvider } from './providers/one-time-token.provider';
 import { EmailService } from './email/email.service';
 import { RequestResetDto } from './dtos/request-reset.dto';
 import { ResetDto } from './dtos/reset.dto';
-import { env } from '@sf/config';
+import { env, isSelfServeOrgAllowed } from '@sf/config';
 
 @Injectable()
 export class AuthService {
@@ -29,7 +29,9 @@ export class AuthService {
     }
     const passwordHash = body.password ? await this.passwordService.hashPassword(body.password) : null;
     const user = await this.prisma.user.create({ data: { email: body.email, passwordHash } });
-    if (body.orgName) {
+    
+    // Check if self-serve org creation is allowed
+    if (isSelfServeOrgAllowed && body.orgName) {
       const org = await this.prisma.organization.create({ data: { name: body.orgName } })
       await this.prisma.membership.create({ data: { userId: user.id, orgId: org.id, role: 'OWNER' } })
     }
@@ -73,7 +75,7 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, memberships: { select: { orgId: true, role: true } } } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, platformRole: true, memberships: { select: { orgId: true, role: true } } } });
     return user;
   }
 

@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { JwtService } from '@nestjs/jwt'
-import { env } from '@sf/config'
+import { env, isSuperuser } from '@sf/config'
 import type { Role } from '@prisma/client'
 import { canAct } from '../auth/guards/roles.guard'
 
@@ -13,6 +13,50 @@ export class OrgsService {
     const org = await this.prisma.organization.findUnique({ where: { id: orgId } })
     if (!org) throw new NotFoundException('Organization not found')
     return org
+  }
+
+  async listOrgs(user: { platformRole?: string | null; id: string }) {
+    // Superusers can see all organizations
+    if (isSuperuser(user)) {
+      return await this.prisma.organization.findMany({
+        select: {
+          id: true,
+          name: true,
+          createdAt: true,
+          _count: {
+            select: {
+              memberships: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' }
+      })
+    }
+
+    // Regular users can only see organizations they're members of
+    const memberships = await this.prisma.membership.findMany({
+      where: { userId: user.id },
+      include: {
+        org: {
+          select: {
+            id: true,
+            name: true,
+            createdAt: true,
+            _count: {
+              select: {
+                memberships: true
+              }
+            }
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    })
+
+    return memberships.map(m => ({
+      ...m.org,
+      userRole: m.role
+    }))
   }
 
   // Invites

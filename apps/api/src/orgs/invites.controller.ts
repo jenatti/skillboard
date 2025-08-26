@@ -24,7 +24,7 @@ export class InvitesController {
   @UseGuards(SessionGuard)
   @Post('/invites/accept')
   async accept(@Body() body: { token: string }, @Req() req: any) {
-    const result = await this.orgs.acceptInvite(req.user.userId, body.token)
+    const result = await this.orgs.acceptInvite(req.user.id, body.token)
     return result
   }
 
