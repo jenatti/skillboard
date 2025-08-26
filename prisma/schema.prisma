@@ -11,6 +11,32 @@ enum PlatformRole {
   SUPERUSER
 }
 
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+  MASTER
+}
+
+enum CertificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum GoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+}
+
 model User {
   id           String        @id @default(cuid())
   email        String        @unique
@@ -22,6 +48,11 @@ model User {
   memberships  Membership[]
   auditLogs    AuditLog[]    @relation("AuditUser")
   tokens       RefreshToken[]
+  userSkills   UserSkill[]
+  certifications Certification[]
+  userGoals    UserGoal[]
+  approvedCertifications Certification[] @relation("CertificationApprover")
+  createdGoals TrainingGoal[] @relation("GoalCreator")
 }
 
 model Organization {
@@ -33,6 +64,8 @@ model Organization {
   projects    Project[]
   invites     Invite[]
   auditLogs   AuditLog[]    @relation("AuditOrg")
+  skills      Skill[]
+  trainingGoals TrainingGoal[]
 }
 
 model Membership {
@@ -45,12 +78,6 @@ model Membership {
   org       Organization @relation(fields: [orgId], references: [id])
 
   @@unique([userId, orgId])
-}
-
-enum Role {
-  OWNER
-  ADMIN
-  MEMBER
 }
 
 model Project {
@@ -100,4 +127,87 @@ model RefreshToken {
   expiresAt DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+}
+
+// SkillBoard Models
+
+model Skill {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  orgId       String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  org         Organization @relation(fields: [orgId], references: [id])
+  userSkills  UserSkill[]
+
+  @@index([orgId])
+  @@unique([orgId, name])
+}
+
+model UserSkill {
+  id        String     @id @default(cuid())
+  userId    String
+  skillId   String
+  level     SkillLevel @default(BEGINNER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id])
+  skill     Skill      @relation(fields: [skillId], references: [id])
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@index([skillId])
+}
+
+model Certification {
+  id          String              @id @default(cuid())
+  userId      String
+  name        String
+  fileUrl     String?
+  status      CertificationStatus @default(PENDING)
+  approvedBy  String?
+  approvedAt  DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  user        User                @relation(fields: [userId], references: [id])
+  approver    User?               @relation("CertificationApprover", fields: [approvedBy], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([approvedBy])
+}
+
+model TrainingGoal {
+  id          String    @id @default(cuid())
+  orgId       String
+  title       String
+  description String?
+  dueDate     DateTime?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  org         Organization @relation(fields: [orgId], references: [id])
+  creator     User       @relation("GoalCreator", fields: [createdBy], references: [id])
+  userGoals   UserGoal[]
+
+  @@index([orgId])
+  @@index([createdBy])
+}
+
+model UserGoal {
+  id          String     @id @default(cuid())
+  userId      String
+  goalId      String
+  status      GoalStatus @default(NOT_STARTED)
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id])
+  goal        TrainingGoal @relation(fields: [goalId], references: [id])
+
+  @@unique([userId, goalId])
+  @@index([userId])
+  @@index([goalId])
+  @@index([status])
 }

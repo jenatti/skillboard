@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import 'dotenv/config';
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient, Role, SkillLevel, CertificationStatus, GoalStatus } from '@prisma/client';
 import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
@@ -34,6 +34,37 @@ const PROJECTS_BY_ORG: Record<string, string[]> = {
 const INVITES_BY_ORG: Record<string, { email: string; role: Role }[]> = {
   org_acme:   [{ email: `invited.acme@${EMAIL_DOMAIN}`, role: 'MEMBER' }],
   org_globex: [{ email: `invited.globex@${EMAIL_DOMAIN}`, role: 'ADMIN' }],
+};
+
+// SkillBoard seed data
+const SKILLS_BY_ORG: Record<string, { name: string; description?: string }[]> = {
+  org_acme: [
+    { name: 'JavaScript', description: 'Frontend and backend JavaScript development' },
+    { name: 'React', description: 'React.js framework and ecosystem' },
+    { name: 'Node.js', description: 'Server-side JavaScript development' },
+    { name: 'TypeScript', description: 'Type-safe JavaScript development' },
+    { name: 'Project Management', description: 'Agile and traditional project management' },
+  ],
+  org_globex: [
+    { name: 'Python', description: 'Python programming and data science' },
+    { name: 'Machine Learning', description: 'ML algorithms and frameworks' },
+    { name: 'Data Analysis', description: 'Data analysis and visualization' },
+    { name: 'SQL', description: 'Database querying and management' },
+    { name: 'DevOps', description: 'CI/CD and infrastructure management' },
+  ],
+};
+
+const TRAINING_GOALS_BY_ORG: Record<string, { title: string; description?: string; dueDate?: Date }[]> = {
+  org_acme: [
+    { title: 'Complete React Certification', description: 'Get certified in React development', dueDate: new Date('2024-12-31') },
+    { title: 'Learn TypeScript', description: 'Master TypeScript for better code quality', dueDate: new Date('2024-11-30') },
+    { title: 'Improve Project Management Skills', description: 'Enhance project management capabilities' },
+  ],
+  org_globex: [
+    { title: 'Python Data Science Certification', description: 'Complete Python data science course', dueDate: new Date('2024-12-31') },
+    { title: 'Machine Learning Fundamentals', description: 'Learn core ML concepts and algorithms', dueDate: new Date('2024-11-30') },
+    { title: 'DevOps Best Practices', description: 'Master modern DevOps practices' },
+  ],
 };
 
 async function main() {
@@ -137,6 +168,126 @@ async function main() {
       },
     });
     console.log(`👑 Superuser created/updated: ${superuserEmail}`);
+  }
+
+  // 7) Create skills for each org
+  console.log('🎯 Creating skills...');
+  for (const [orgId, skills] of Object.entries(SKILLS_BY_ORG)) {
+    for (const skill of skills) {
+      await prisma.skill.upsert({
+        where: { orgId_name: { orgId, name: skill.name } },
+        create: { orgId, name: skill.name, description: skill.description },
+        update: { description: skill.description },
+      });
+    }
+  }
+
+  // 8) Create training goals for each org
+  console.log('🎯 Creating training goals...');
+  for (const [orgId, goals] of Object.entries(TRAINING_GOALS_BY_ORG)) {
+    for (const goal of goals) {
+      const creatorId = userMap['olivia.owner']; // Use owner as creator
+      await prisma.trainingGoal.upsert({
+        where: { id: `${orgId}:${goal.title}` },
+        create: { 
+          id: `${orgId}:${goal.title}`,
+          orgId, 
+          title: goal.title, 
+          description: goal.description,
+          dueDate: goal.dueDate,
+          createdBy: creatorId,
+        },
+        update: { 
+          description: goal.description,
+          dueDate: goal.dueDate,
+        },
+      });
+    }
+  }
+
+  // 9) Assign some user skills
+  console.log('🎯 Assigning user skills...');
+  const skills = await prisma.skill.findMany();
+  const skillMap: Record<string, string> = {};
+  skills.forEach(skill => {
+    skillMap[`${skill.orgId}:${skill.name}`] = skill.id;
+  });
+
+  // Assign skills to users
+  const userSkills = [
+    { userKey: 'olivia.owner', skillKey: 'org_acme:JavaScript', level: 'ADVANCED' as SkillLevel },
+    { userKey: 'olivia.owner', skillKey: 'org_acme:React', level: 'EXPERT' as SkillLevel },
+    { userKey: 'adam.admin', skillKey: 'org_acme:Node.js', level: 'INTERMEDIATE' as SkillLevel },
+    { userKey: 'adam.admin', skillKey: 'org_acme:TypeScript', level: 'BEGINNER' as SkillLevel },
+    { userKey: 'mona.member', skillKey: 'org_acme:JavaScript', level: 'BEGINNER' as SkillLevel },
+    { userKey: 'gary.guest', skillKey: 'org_globex:Python', level: 'ADVANCED' as SkillLevel },
+    { userKey: 'gary.guest', skillKey: 'org_globex:Machine Learning', level: 'INTERMEDIATE' as SkillLevel },
+  ];
+
+  for (const userSkill of userSkills) {
+    const userId = userMap[userSkill.userKey];
+    const skillId = skillMap[userSkill.skillKey];
+    if (userId && skillId) {
+      await prisma.userSkill.upsert({
+        where: { userId_skillId: { userId, skillId } },
+        create: { userId, skillId, level: userSkill.level },
+        update: { level: userSkill.level },
+      });
+    }
+  }
+
+  // 10) Create some certifications
+  console.log('🎯 Creating certifications...');
+  const certifications = [
+    { userKey: 'olivia.owner', name: 'React Developer Certification', status: 'APPROVED' as CertificationStatus },
+    { userKey: 'adam.admin', name: 'Node.js Certification', status: 'PENDING' as CertificationStatus },
+    { userKey: 'mona.member', name: 'JavaScript Fundamentals', status: 'REJECTED' as CertificationStatus },
+    { userKey: 'gary.guest', name: 'Python Data Science', status: 'APPROVED' as CertificationStatus },
+  ];
+
+  for (const cert of certifications) {
+    const userId = userMap[cert.userKey];
+    if (userId) {
+      const approverId = cert.status === 'APPROVED' ? userMap['olivia.owner'] : null;
+      await prisma.certification.create({
+        data: {
+          userId,
+          name: cert.name,
+          status: cert.status,
+          approvedBy: approverId,
+          approvedAt: approverId ? new Date() : null,
+        },
+      });
+    }
+  }
+
+  // 11) Assign some user goals
+  console.log('🎯 Assigning user goals...');
+  const goals = await prisma.trainingGoal.findMany();
+  const userGoals = [
+    { userKey: 'adam.admin', goalTitle: 'Complete React Certification', status: 'IN_PROGRESS' as GoalStatus },
+    { userKey: 'mona.member', goalTitle: 'Learn TypeScript', status: 'NOT_STARTED' as GoalStatus },
+    { userKey: 'gary.guest', goalTitle: 'Python Data Science Certification', status: 'COMPLETE' as GoalStatus },
+  ];
+
+  for (const userGoal of userGoals) {
+    const userId = userMap[userGoal.userKey];
+    const goal = goals.find(g => g.title === userGoal.goalTitle);
+    if (userId && goal) {
+      await prisma.userGoal.upsert({
+        where: { userId_goalId: { userId, goalId: goal.id } },
+        create: { 
+          userId, 
+          goalId: goal.id, 
+          status: userGoal.status,
+          completedAt: userGoal.status === 'COMPLETE' ? new Date() : null,
+        },
+        update: { 
+          status: userGoal.status,
+          completedAt: userGoal.status === 'COMPLETE' ? new Date() : null,
+        },
+      });
+    }
   }
 
   console.log('✅ Seed complete.');
